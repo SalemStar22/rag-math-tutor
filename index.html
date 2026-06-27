@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MathTales — Co-Creative Storytelling</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1612;
+    --parchment: #f5f0e8;
+    --cream: #faf7f2;
+    --gold: #c9933a;
+    --gold-light: #e8c47a;
+    --gold-dim: #9a6e28;
+    --rust: #8b3a2a;
+    --sage: #3d5a4a;
+    --mist: #8a8075;
+    --border: rgba(201,147,58,0.25);
+    --glow: rgba(201,147,58,0.12);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--ink);
+    color: var(--parchment);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Atmospheric background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(201,147,58,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 80% at 80% 90%, rgba(61,90,74,0.08) 0%, transparent 60%),
+      repeating-linear-gradient(0deg, transparent, transparent 60px, rgba(201,147,58,0.015) 60px, rgba(201,147,58,0.015) 61px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 2rem 2rem 4rem;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    padding: 3rem 0 2.5rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2.5rem;
+    position: relative;
+  }
+
+  header::after {
+    content: '✦';
+    position: absolute;
+    bottom: -0.65rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    padding: 0 1rem;
+    color: var(--gold);
+    font-size: 0.75rem;
+  }
+
+  .logo-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.75rem;
+    opacity: 0.8;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 400;
+    line-height: 1.1;
+    color: var(--parchment);
+    letter-spacing: -0.01em;
+  }
+
+  h1 em {
+    color: var(--gold);
+    font-style: italic;
+  }
+
+  .subtitle {
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--mist);
+    letter-spacing: 0.02em;
+  }
+
+  /* Layout */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  /* Cards */
+  .card {
+    background: rgba(245,240,232,0.04);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(201,147,58,0.04) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .card-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold);
+    opacity: 0.7;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .card-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Prompt area */
+  .prompt-wrap {
+    position: relative;
+    margin-bottom: 1.25rem;
+  }
+
+  textarea {
+    width: 100%;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--parchment);
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    line-height: 1.6;
+    padding: 1rem 1.1rem;
+    resize: vertical;
+    min-height: 100px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+
+  textarea::placeholder {
+    color: var(--mist);
+    opacity: 0.5;
+    font-style: italic;
+    font-size: 0.9rem;
+  }
+
+  textarea:focus {
+    border-color: rgba(201,147,58,0.5);
+    box-shadow: 0 0 0 3px var(--glow);
+  }
+
+  /* Controls row */
+  .controls-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .control-group label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--mist);
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+
+  /* Grade slider */
+  .slider-track {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    flex: 1;
+    height: 2px;
+    background: var(--border);
+    outline: none;
+    border-radius: 1px;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    background: var(--gold);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(201,147,58,0.4);
+    transition: transform 0.15s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover {
+    transform: scale(1.3);
+  }
+
+  .grade-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+    min-width: 1.5rem;
+    text-align: center;
+  }
+
+  /* Mode toggle */
+  .mode-toggle {
+    display: flex;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    height: 36px;
+  }
+
+  .mode-btn {
+    flex: 1;
+    background: none;
+    border: none;
+    color: var(--mist);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    padding: 0 0.5rem;
+  }
+
+  .mode-btn.active {
+    background: rgba(201,147,58,0.15);
+    color: var(--gold);
+    border-left: 1px solid var(--border);
+  }
+
+  .mode-btn:first-child.active {
+    border-left: none;
+    border-right: 1px solid var(--border);
+  }
+
+  /* Action buttons */
+  .btn-row {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-primary {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .btn-primary:hover {
+    background: var(--gold-light);
+    box-shadow: 0 0 20px rgba(201,147,58,0.3);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--mist);
+  }
+
+  .btn-secondary:hover {
+    background: rgba(255,255,255,0.04);
+    color: var(--parchment);
+  }
+
+  /* Story output */
+  .story-output {
+    margin-top: 1.5rem;
+    min-height: 180px;
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    line-height: 1.8;
+    color: var(--parchment);
+    position: relative;
+  }
+
+  .story-placeholder {
+    color: var(--mist);
+    font-style: italic;
+    opacity: 0.4;
+    font-size: 0.9rem;
+  }
+
+  .story-text {
+    animation: fadeIn 0.6s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Typing cursor */
+  .typing::after {
+    content: '▋';
+    color: var(--gold);
+    animation: blink 0.8s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* Right panel */
+  .right-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  /* Retrieval trace */
+  .trace-field {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    line-height: 1.6;
+    color: var(--mist);
+  }
+
+  .trace-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid rgba(201,147,58,0.1);
+  }
+
+  .trace-row:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .trace-key {
+    color: var(--gold);
+    opacity: 0.7;
+    font-size: 0.58rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .trace-val {
+    color: var(--parchment);
+    opacity: 0.85;
+  }
+
+  /* Analytics */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .stat-box {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(201,147,58,0.15);
+    border-radius: 3px;
+    padding: 0.75rem;
+    text-align: center;
+  }
+
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--mist);
+    margin-bottom: 0.35rem;
+  }
+
+  .stat-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .analytics-detail {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    line-height: 1.7;
+    color: var(--mist);
+  }
+
+  .analytics-detail span {
+    color: var(--parchment);
+    opacity: 0.85;
+  }
+
+  /* Characters */
+  .char-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    min-height: 2rem;
+  }
+
+  .char-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    background: rgba(201,147,58,0.12);
+    border: 1px solid rgba(201,147,58,0.3);
+    color: var(--gold-light);
+    padding: 0.2rem 0.6rem;
+    border-radius: 2px;
+    animation: popIn 0.3s ease;
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.85); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .char-empty {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--mist);
+    opacity: 0.4;
+    font-style: italic;
+  }
+
+  /* Loading spinner */
+  .spinner {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid rgba(26,22,18,0.3);
+    border-top-color: var(--ink);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 0.4rem;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Vocab pills */
+  .vocab-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.4rem;
+  }
+
+  .vocab-pill {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    background: rgba(61,90,74,0.25);
+    border: 1px solid rgba(61,90,74,0.5);
+    color: #7aaa8e;
+    padding: 0.15rem 0.5rem;
+    border-radius: 2px;
+  }
+
+  /* Error */
+  .error-msg {
+    color: #c97a7a;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    background: rgba(139,58,42,0.15);
+    border: 1px solid rgba(139,58,42,0.3);
+    border-radius: 3px;
+    padding: 0.75rem 1rem;
+    margin-top: 1rem;
+  }
+
+  /* Divider */
+  .ornament {
+    text-align: center;
+    color: var(--gold);
+    opacity: 0.3;
+    font-size: 0.7rem;
+    letter-spacing: 0.4em;
+    margin: 0.5rem 0;
+  }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+    .controls-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="logo-label">Mathematical Storytelling Engine</div>
+    <h1>Math<em>Tales</em></h1>
+    <p class="subtitle">Co-creative RAG-enhanced educational storytelling · Compare Baseline vs Retrieval-Augmented Generation</p>
+  </header>
+
+  <div class="grid">
+
+    <!-- LEFT: Input + Story -->
+    <div>
+      <div class="card">
+        <div class="card-label">Story Prompt</div>
+
+        <div class="prompt-wrap">
+          <textarea id="prompt" rows="3"
+            placeholder="Begin your tale… e.g. Barnaby wants to divide 12 magical apples equally among his forest friends."></textarea>
+        </div>
+
+        <div class="controls-row">
+          <div class="control-group">
+            <label>Grade Level</label>
+            <div class="slider-track">
+              <input type="range" id="grade" min="1" max="6" value="3" step="1">
+              <span class="grade-val" id="grade-val">3</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label>Response Mode</label>
+            <div class="mode-toggle">
+              <button class="mode-btn active" id="btn-baseline" onclick="setMode('baseline')">Baseline</button>
+              <button class="mode-btn" id="btn-rag" onclick="setMode('rag')">RAG Enhanced</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="gen-btn" onclick="generate()">
+            Generate Story
+          </button>
+          <button class="btn btn-secondary" onclick="resetStory()">
+            Reset
+          </button>
+        </div>
+
+        <div class="ornament">— ✦ —</div>
+
+        <div class="card-label">Generated Story</div>
+        <div class="story-output" id="story-out">
+          <span class="story-placeholder">Your story will unfold here…</span>
+        </div>
+        <div id="error-out"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Analytics -->
+    <div class="right-panel">
+
+      <div class="card">
+        <div class="card-label">FAISS Retrieval Trace</div>
+        <div class="trace-field" id="trace-out">
+          <span style="color:var(--mist);opacity:0.4;font-size:0.7rem;">No retrieval yet — generate a story to see the RAG trace.</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Analytics</div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Story Turns</div>
+            <div class="stat-val" id="turns-val">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Coherence</div>
+            <div class="stat-val" id="coherence-val" style="font-size:1.1rem;padding-top:0.25rem;">—</div>
+          </div>
+        </div>
+        <div class="analytics-detail" id="analytics-detail">
+          Awaiting first generation…
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Character Tracker</div>
+        <div class="char-list" id="chars-out">
+          <span class="char-empty">No characters detected yet.</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:5000';
+let mode = 'baseline';
+
+document.getElementById('grade').addEventListener('input', function() {
+  document.getElementById('grade-val').textContent = this.value;
+});
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-baseline').classList.toggle('active', m === 'baseline');
+  document.getElementById('btn-rag').classList.toggle('active', m === 'rag');
+}
+
+async function generate() {
+  const prompt = document.getElementById('prompt').value.trim();
+  if (!prompt) return;
+
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Writing…';
+  document.getElementById('story-out').innerHTML = '<span class="story-placeholder typing">Crafting your tale</span>';
+  document.getElementById('error-out').innerHTML = '';
+
+  try {
+    const res = await fetch(`${API}/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prompt,
+        grade: document.getElementById('grade').value,
+        mode
+      })
+    });
+
+    if (!res.ok) throw new Error(`Server error: ${res.status}`);
+    const data = await res.json();
+
+    // Story
+    document.getElementById('story-out').innerHTML =
+      `<div class="story-text">${data.story}</div>`;
+
+    // Retrieval trace
+    if (data.retrieval) {
+      document.getElementById('trace-out').innerHTML = `
+        <div class="trace-row">
+          <span class="trace-key">Topic</span>
+          <span class="trace-val">${data.retrieval.topic}</span>
+        </div>
+        <div class="trace-row">
+          <span class="trace-key">Concept Rule</span>
+          <span class="trace-val">${data.retrieval.rule}</span>
+        </div>
+        <div class="trace-row">
+          <span class="trace-key">Vocabulary Injected</span>
+          <div class="vocab-list">${data.retrieval.vocabulary.map(v => `<span class="vocab-pill">${v}</span>`).join('')}</div>
+        </div>
+        <div class="trace-row">
+          <span class="trace-key">Story Cue</span>
+          <span class="trace-val">${data.retrieval.cue}</span>
+        </div>`;
+    } else {
+      document.getElementById('trace-out').innerHTML =
+        `<span style="color:var(--mist);opacity:0.5;font-size:0.7rem;font-family:'DM Mono',monospace;">No retrieval — baseline mode active.</span>`;
+    }
+
+    // Stats
+    document.getElementById('turns-val').textContent = data.turns;
+    document.getElementById('coherence-val').textContent = data.coherence;
+    document.getElementById('analytics-detail').innerHTML = `
+      <div>Current Topic &nbsp;<span>${data.topic}</span></div>
+      <div>Vocabulary &nbsp;<span>${data.vocabulary.join(', ')}</span></div>`;
+
+    // Characters
+    const charsEl = document.getElementById('chars-out');
+    if (data.characters && data.characters.length > 0) {
+      charsEl.innerHTML = data.characters.map(c => `<span class="char-tag">${c}</span>`).join('');
+    } else {
+      charsEl.innerHTML = `<span class="char-empty">No named characters detected yet.</span>`;
+    }
+
+  } catch (err) {
+    document.getElementById('story-out').innerHTML =
+      `<span class="story-placeholder">Story generation failed.</span>`;
+    document.getElementById('error-out').innerHTML =
+      `<div class="error-msg">⚠ Could not connect to server at ${API}.<br>Make sure <code>server.py</code> is running.</div>`;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = 'Generate Story';
+}
+
+async function resetStory() {
+  try {
+    await fetch(`${API}/reset`, { method: 'POST' });
+  } catch(e) {}
+
+  document.getElementById('story-out').innerHTML = `<span class="story-placeholder">Your story will unfold here…</span>`;
+  document.getElementById('trace-out').innerHTML = `<span style="color:var(--mist);opacity:0.4;font-size:0.7rem;">No retrieval yet — generate a story to see the RAG trace.</span>`;
+  document.getElementById('turns-val').textContent = '0';
+  document.getElementById('coherence-val').textContent = '—';
+  document.getElementById('analytics-detail').textContent = 'Awaiting first generation…';
+  document.getElementById('chars-out').innerHTML = `<span class="char-empty">No characters detected yet.</span>`;
+  document.getElementById('error-out').innerHTML = '';
+  document.getElementById('prompt').value = '';
+}
+</script>
+</body>
+</html>

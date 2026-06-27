@@ -1,0 +1,7 @@
+llama-cpp-python
+huggingface_hub
+sentence-transformers
+faiss-cpu
+gradio
+spacy
+scikit-learn

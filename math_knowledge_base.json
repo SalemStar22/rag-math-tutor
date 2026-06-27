@@ -1,0 +1,43 @@
+[
+    {
+        "id": "grade3_fractions_01",
+        "topic": "Fractions",
+        "grade_level": 3,
+        "vocabulary": [
+            "Numerator",
+            "Denominator",
+            "Half",
+            "Quarter"
+        ],
+        "concept_explanation": "A fraction represents a part of a whole. The top number is the numerator (how many parts we have). The bottom number is the denominator (how many equal parts make the whole).",
+        "example_word_problem": "Barnaby the bear has 8 honey jars. He gives half of them to his friend. How many jars does he give away? Answer: 4 jars.",
+        "storytelling_cue": "Use visual analogies like slicing a pie, sharing a pizza, or dividing a pile of shiny rocks."
+    },
+    {
+        "id": "grade2_arithmetic_01",
+        "topic": "Basic Addition and Subtraction",
+        "grade_level": 2,
+        "vocabulary": [
+            "Sum",
+            "Difference",
+            "Total",
+            "Leftover"
+        ],
+        "concept_explanation": "Addition is combining two or more numbers to find the total. Subtraction is taking one number away from another to find what is leftover.",
+        "example_word_problem": "Sally the squirrel finds 15 acorns. She eats 4 of them. How many acorns are left? Answer: 11 acorns.",
+        "storytelling_cue": "Focus on characters collecting items in a forest or packing things in a bag."
+    },
+    {
+        "id": "grade5_ratios_01",
+        "topic": "Ratios",
+        "grade_level": 5,
+        "vocabulary": [
+            "Ratio",
+            "Proportion",
+            "For every"
+        ],
+        "concept_explanation": "A ratio compares the sizes of two or more quantities. It tells us how much of one thing there is compared to another.",
+        "example_word_problem": "In a magical garden, for every 2 blue flowers, there are 3 red flowers. If there are 10 blue flowers, how many red flowers are there? Answer: 15 red flowers.",
+        "storytelling_cue": "Use recipes, mixing potions, or balancing weights on a scale."
+    }
+]

@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MathTales — Evaluation Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inconsolata:wght@300;400;500&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0d0f14;
+  --surface: #13161e;
+  --surface2: #191d28;
+  --border: rgba(255,255,255,0.07);
+  --text: #e8eaf0;
+  --muted: #6b7280;
+  --baseline: #e05c5c;
+  --baseline-dim: rgba(224,92,92,0.15);
+  --rag: #4ade80;
+  --rag-dim: rgba(74,222,128,0.12);
+  --accent: #818cf8;
+  --accent-dim: rgba(129,140,248,0.12);
+  --gold: #fbbf24;
+}
+
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* BG grid */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(129,140,248,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(129,140,248,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+.page { max-width: 1400px; margin: 0 auto; padding: 2rem 2rem 6rem; position: relative; }
+
+/* Header */
+header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 2rem 0 2rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 2.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.header-left .eyebrow {
+  font-family: 'Inconsolata', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.5rem;
+}
+
+h1 {
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+h1 .dim { color: var(--muted); font-weight: 400; }
+
+.legend {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: 'Inconsolata', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+
+.dot-baseline { background: var(--baseline); }
+.dot-rag { background: var(--rag); }
+
+/* Loading state */
+#loading {
+  text-align: center;
+  padding: 5rem 2rem;
+  font-family: 'Inconsolata', monospace;
+  color: var(--muted);
+}
+
+#loading .spin {
+  display: inline-block;
+  width: 24px; height: 24px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 1rem;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Error */
+#error-msg {
+  display: none;
+  background: rgba(224,92,92,0.1);
+  border: 1px solid rgba(224,92,92,0.3);
+  border-radius: 6px;
+  padding: 2rem;
+  font-family: 'Inconsolata', monospace;
+  font-size: 0.85rem;
+  color: var(--baseline);
+  line-height: 1.7;
+  max-width: 600px;
+  margin: 3rem auto;
+}
+
+/* Summary cards */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2.5rem;
+}
+
+.summary-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.summary-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+
+.summary-card.accent::before { background: var(--accent); }
+.summary-card.green::before { background: var(--rag); }
+.summary-card.gold::before { background: var(--gold); }
+
+.summary-card .s-label {
+  font-family: 'Inconsolata', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.75rem;
+}
+
+.summary-card .s-val {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  margin-bottom: 0.4rem;
+}
+
+.summary-card .s-sub {
+  font-family: 'Inconsolata', monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+/* Section heading */
+.section-head {
+  font-size: 0.7rem;
+  font-family: 'Inconsolata', monospace;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.section-head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* Chart area */
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 2.5rem;
+}
+
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.5rem;
+}
+
+.chart-title {
+  font-size: 0.75rem;
+  font-family: 'Inconsolata', monospace;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 1.25rem;
+}
+
+/* Bar chart */
+.bar-chart { display: flex; flex-direction: column; gap: 0.75rem; }
+
+.bar-row { display: flex; flex-direction: column; gap: 0.3rem; }
+
+.bar-label {
+  font-family: 'Inconsolata', monospace;
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 0.05em;
+}
+
+.bar-track {
+  height: 6px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 3px;
+  overflow: hidden;
+  position: relative;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bar-val {
+  font-family: 'Inconsolata', monospace;
+  font-size: 0.65rem;
+  color: var(--text);
+  margin-top: 0.1rem;
+}
+
+/* Radar-style comparison (simple visual) */
+.metric-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.metric-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.metric-bar-left, .metric-bar-right {
+  height: 28px;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  font-family: 'Inconsolata', monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  min-width: 40px;
+}
+
+.metric-bar-left {
+  justify-content: flex-end;
+  background: var(--baseline-dim);
+  color: var(--baseline);
+  border: 1px solid rgba(224,92,92,0.2);
+}
+
+.metric-bar-right {
+  justify-content: flex-start;
+  background: var(--rag-dim);
+  color: var(--rag);
+  border: 1px solid rgba(74,222,128,0.2);
+}
+
+.metric-name {
+  font-family: 'Inconsolata', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Per-prompt results */
+.results-table { margin-bottom: 2.5rem; }
+
+.result-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+
+.result-card:hover { border-color: rgba(129,140,248,0.3); }
+
+.result-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.result-num {
+  font-family: 'Inconsolata', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid rgba(129,140,248,0.2);
+  padding: 0.2rem 0.5rem;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.result-desc {
+  font-size: 0.9rem;
+  font-weight: 600;
+  flex: 1;
+}
+
+.result-topic {
+  font-family: 'Inconsolata', monospace;
+  font-size: 0.65rem;
+  color: var(--muted);
+}
+
+.result-badge {
+  font-family: 'Inconsolata', monospace;
+  font-size: 0.6rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 3px;
+}
+
+.badge-correct { background: var(--rag-dim); color: var(--rag); border: 1px solid rgba(74,222,128,0.25); }
+.badge-wrong   { background: var(--baseline-dim); color: var(--baseline); border: 1px solid rgba(224,92,92,0.25); }
+
+.chevron {
+  font-size: 0.8rem;
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+
+.result-body {
+  display: none;
+  border-top: 1px solid var(--border);
+  padding: 1.5rem;
+}
+
+.result-body.open { display: block; }
+.result-card.open .chevron { transform: rotate(90deg); }
+
+.prompt-text {
+  font-family: 'Lora', serif;
+  font-style: italic;
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin-bottom: 1.25rem;
+  padding-left: 1rem;
+  border-left: 2px solid var(--border);
+}
+
+.comparison-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.col-head {
+  font-family: 'Inconsolata', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.col-head.baseline-head { color: var(--baseline); }
+.col-head.rag-head { color: var(--rag); }
+
+.response-text {
+  font-family: 'Lora', serif;
+  font-size: 0.85rem;
+  line-height: 1.75;
+  color: var(--text);
+  opacity: 0.85;
+  margin-bottom: 1rem;
+}
+
+.metrics-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.metric-chip {
+  font-family: 'Inconsolata', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.05em;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0.2rem 0.5rem;
+  color: var(--muted);
+}
+
+.metric-chip span { color: var(--text); }
+
+.vocab-hit { color: var(--rag) !important; background: var(--rag-dim) !important; border-color: rgba(74,222,128,0.2) !important; }
+
+/* Winner badge */
+.winner-tag {
+  font-family: 'Inconsolata', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.5rem;
+  border-radius: 2px;
+  margin-left: auto;
+}
+
+.winner-rag { background: var(--rag-dim); color: var(--rag); border: 1px solid rgba(74,222,128,0.25); }
+.winner-baseline { background: var(--baseline-dim); color: var(--baseline); border: 1px solid rgba(224,92,92,0.25); }
+.winner-tie { background: rgba(251,191,36,0.1); color: var(--gold); border: 1px solid rgba(251,191,36,0.25); }
+
+@media (max-width: 900px) {
+  .charts-grid { grid-template-columns: 1fr; }
+  .comparison-cols { grid-template-columns: 1fr; }
+  .metric-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="header-left">
+      <div class="eyebrow">Evaluation Report · MathTales RAG System</div>
+      <h1>Baseline <span class="dim">vs</span> RAG</h1>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="dot dot-baseline"></div> Baseline</div>
+      <div class="legend-item"><div class="dot dot-rag"></div> RAG Enhanced</div>
+    </div>
+  </header>
+
+  <div id="loading">
+    <div class="spin"></div>
+    <div>Loading eval_results.json…</div>
+  </div>
+
+  <div id="error-msg"></div>
+
+  <div id="dashboard" style="display:none">
+
+    <!-- Summary -->
+    <div class="section-head">Summary Metrics</div>
+    <div class="summary-grid" id="summary-grid"></div>
+
+    <!-- Charts -->
+    <div class="section-head">Metric Comparison</div>
+    <div class="charts-grid">
+
+      <div class="chart-card">
+        <div class="chart-title">Average Scores — All Prompts</div>
+        <div class="bar-chart" id="bar-chart"></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">Head-to-Head by Metric</div>
+        <div class="metric-compare" id="h2h-chart"></div>
+      </div>
+
+    </div>
+
+    <!-- Per-prompt vocab hits bar chart -->
+    <div class="section-head">Vocabulary Hits Per Prompt</div>
+    <div class="chart-card" style="margin-bottom:2.5rem;">
+      <div class="bar-chart" id="vocab-chart"></div>
+    </div>
+
+    <!-- Per-prompt results -->
+    <div class="section-head">Per-Prompt Results</div>
+    <div class="results-table" id="results-table"></div>
+
+  </div>
+</div>
+
+<script id="eval-data">var EVAL_DATA = {"summary": {"total_prompts": 5, "retrieval_accuracy": 100.0, "avg_vocab_hits": {"baseline": 0.2, "rag": 1.2}, "avg_topic_relevance": {"baseline": 4.5, "rag": 39.74}, "avg_coherence": {"baseline": 43.18, "rag": 77.64}, "avg_latency_s": {"baseline": 11.41, "rag": 12.11}}, "results": [{"id": 1, "prompt": "Barnaby wants to divide 12 magical apples equally among his 4 forest friends.", "description": "Equal sharing / fractions", "grade": 3, "expected_topic": "Fractions", "retrieved_topic": "Fractions", "topic_correct": true, "baseline": {"response": "Barnaby's eyes sparkled with excitement as he looked at the 12 magical apples in his basket. He thought about how his friends, Luna the rabbit, Finnley the squirrel, and the twins, Thistle and Daisy, would love to share them equally. He remembered the special way his grandmother, the wise fairy, had taught him to divide things into equal parts. With a gentle smile, Barnaby carefully arranged the apples into four baskets, making sure each one had three magical apples. As he handed out the apples, he heard the joyful cheers of his friends, who couldn't wait to taste the sweetness of the magical treats.", "latency_s": 8.57, "vocab_hits": ["Equal parts"], "vocab_count": 1, "vocab_total": 4, "topic_relevance": 12.1, "coherence": 79.6, "sentence_count": 5, "avg_sentence_len": 20.8, "readability_grade": 9.31, "word_count": 104}, "rag": {"response": "As Barnaby arranged the 12 magical apples on a table, he declared, \"Today, we're going to learn about fractions!\" He divided the apples among his 4 friends, Emma, Olivia, Ava, and Lily. \"Each friend will get an equal number of apples,\" he explained. \"Let's find out how many apples each friend will get by dividing 12 by 4.\" The friends cheered as they counted out 3 apples each, just like 12 ÷ 4 = 3. Now, they had an equal share of magical apples.", "latency_s": 6.83, "vocab_hits": [], "vocab_count": 0, "vocab_total": 4, "topic_relevance": 37.49, "coherence": 79.58, "sentence_count": 6, "avg_sentence_len": 14.0, "readability_grade": 6.31, "word_count": 84}}, {"id": 2, "prompt": "The dragon collected 45 gold coins but gave 17 to the village. How many does he have left?", "description": "Subtraction / treasure", "grade": 2, "expected_topic": "Addition and Subtraction", "retrieved_topic": "Addition and Subtraction", "topic_correct": true, "baseline": {"response": "I'm afraid we're in the middle of a story about magical apples, and now you're introducing a dragon with gold coins? Let's gently steer the story back on track. Barnaby was so happy to see his friends enjoying their magical apples that he decided to invite them on a special adventure to find the rare, shimmering flowers that only bloomed under the light of the full moon. He gathered his friends around him, and together, they set off into the forest, ready to explore and have exciting adventures.", "latency_s": 7.48, "vocab_hits": [], "vocab_count": 0, "vocab_total": 4, "topic_relevance": -2.53, "coherence": 40.3, "sentence_count": 4, "avg_sentence_len": 22.0, "readability_grade": 10.02, "word_count": 88}, "rag": {"response": "As the dragon, named Blaze, sat in his cave, counting his gold coins, he realized he had a math problem to solve. He started with 45 shiny coins, but then he gave 17 to the village as a gift. \"To find out how many coins I have left, I need to subtract the coins I gave away,\" Blaze thought. So, he calculated 45 - 17, and to his delight, he found the answer was 28. \"That's the total number of coins I have left,\" Blaze exclaimed. Now, he could use his remaining coins to buy more magical fruits from the forest.", "latency_s": 9.0, "vocab_hits": ["Total"], "vocab_count": 1, "vocab_total": 4, "topic_relevance": 36.97, "coherence": 74.71, "sentence_count": 6, "avg_sentence_len": 16.8, "readability_grade": 5.58, "word_count": 101}}, {"id": 3, "prompt": "The wizard's potion recipe needs 2 drops of moonwater for every 3 petals of starflower.", "description": "Ratio / potions", "grade": 5, "expected_topic": "Ratios", "retrieved_topic": "Ratios", "topic_correct": true, "baseline": {"response": "As Barnaby and his friends wandered through the forest, they stumbled upon a hidden clearing where the most exquisite, shimmering flowers bloomed under the gentle light of the full moon. The air was filled with the sweet scent of the starflowers, and Barnaby's eyes twinkled with excitement as he spotted a particularly large and radiant bloom. He carefully plucked a few of the petals and gently crushed them with his fingers, releasing the delicate fragrance. Just then, Finnley the squirrel scampered up a nearby tree, chattering excitedly about the magical properties of the moonwater that could be found in the nearby stream. Barnaby's eyes lit up with the idea, and he turned to his friends with a mischievous grin, \"Shall we see if we can find that moonwater?\"", "latency_s": 11.62, "vocab_hits": [], "vocab_count": 0, "vocab_total": 3, "topic_relevance": 7.49, "coherence": 41.54, "sentence_count": 6, "avg_sentence_len": 21.3, "readability_grade": 10.34, "word_count": 128}, "rag": {"response": "As Barnaby and his friends were enjoying their magical apples, the wizard, Zephyr, arrived at the forest, seeking the perfect ingredients for her new potion. She explained, \"Today, we're going to learn about ratios!\" She showed them a beautiful recipe book with a recipe that required 2 drops of moonwater for every 3 petals of starflower. \"To make this potion, I need to find the right ratio of moonwater to starflower petals,\" Zephyr said. \"For every 3 petals, I need 2 drops of moonwater. Can you all help me figure out how many drops of moonwater are needed for 9 petals?\" The friends thought for a moment and quickly realized that the ratio would be the same, so for 9 petals, Zephyr would need 6 drops of moonwater, just like 9 ÷ 3 = 3, and then 2 x 3 = 6.", "latency_s": 14.1, "vocab_hits": ["Ratio", "For every"], "vocab_count": 2, "vocab_total": 3, "topic_relevance": 45.0, "coherence": 78.41, "sentence_count": 7, "avg_sentence_len": 20.3, "readability_grade": 8.77, "word_count": 142}}, {"id": 4, "prompt": "Princess Elara needs to build a triangular shield and a square fortress for her kingdom.", "description": "Geometry / shapes", "grade": 4, "expected_topic": "Basic Geometry", "retrieved_topic": "Basic Geometry", "topic_correct": true, "baseline": {"response": "Let's gently steer the story back on track. Barnaby's eyes sparkled with excitement as he gazed at the shimmering flowers with his friends. He thought about how they could use these magical blooms to create a special potion that would grant their forest friends a single, precious wish. With a determined smile, Barnaby and Finnley set off to find the moonwater, following the squirrel's chatter about the stream's magical properties. As they approached the stream, they noticed the gentle flow of the water and the soft, silvery light of the moon reflecting off the surface. Barnaby carefully filled a small pouch with the moonwater, and Finnley scampered back up the tree, chattering excitedly about the possibilities of their magical potion.", "latency_s": 13.88, "vocab_hits": [], "vocab_count": 0, "vocab_total": 4, "topic_relevance": -3.06, "coherence": 7.28, "sentence_count": 6, "avg_sentence_len": 20.0, "readability_grade": 10.21, "word_count": 120}, "rag": {"response": "As Princess Elara began to build her shield and fortress, she realized that geometry was key to creating perfect shapes. She started by drawing a triangle on her shield, making sure all three sides were equal in length. \"A triangle is a shape with three sides and three angles,\" she explained to her friends. Then, she built her square fortress, with four equal sides and four right angles. \"A square is a shape with four sides and four angles,\" she said, measuring each side to ensure they were all the same length. Now, she could proudly display her shield with its triangle and her fortress with its square, both perfectly geometric creations.", "latency_s": 13.75, "vocab_hits": ["Triangle", "Square", "Angle"], "vocab_count": 3, "vocab_total": 4, "topic_relevance": 57.29, "coherence": 73.53, "sentence_count": 6, "avg_sentence_len": 18.7, "readability_grade": 7.18, "word_count": 112}}, {"id": 5, "prompt": "The enchanted bakery made 24 cupcakes and wants to split them into equal groups for the elves.", "description": "Equal groups / fractions", "grade": 3, "expected_topic": "Fractions", "retrieved_topic": "Fractions", "topic_correct": true, "baseline": {"response": "The enchanted bakery's cupcakes were a delightful addition to the story. Barnaby's eyes sparkled with excitement as he gathered his friends around the stream, now filled with the magical moonwater. With the precious liquid in hand, he carefully poured it into a small vial, along with a few of the shimmering starflower petals. As they stood there, the forest came alive with the sounds of chirping birds and rustling leaves. Barnaby's friends looked at him with anticipation, and he smiled, \"Together, we shall create a magical potion that will grant our forest friends a single, precious wish.\" With a nod, Finnley scampered back up the tree, chattering excitedly about the possibilities of their enchanted elixir.", "latency_s": 15.49, "vocab_hits": [], "vocab_count": 0, "vocab_total": 4, "topic_relevance": 8.51, "coherence": 47.2, "sentence_count": 6, "avg_sentence_len": 19.2, "readability_grade": 10.87, "word_count": 115}, "rag": {"response": "As the enchanted bakery, Sweet Treats, was preparing for the elves' visit, the head baker, Finnley, decided to divide the 24 cupcakes into equal groups. \"We want to make sure each elf gets an equal share of cupcakes,\" Finnley explained to his friends. \"Let's find out how many cupcakes each elf will get by dividing 24 by the number of elves.\" The elves, who were eagerly waiting outside, cheered as Finnley divided the cupcakes into four groups. \"Each elf will get 6 cupcakes, just like 24 ÷ 4 = 6,\" Finnley announced. Now, the elves could enjoy their equal share of cupcakes, and Finnley could put the bakery's math skills to the test.", "latency_s": 16.87, "vocab_hits": [], "vocab_count": 0, "vocab_total": 4, "topic_relevance": 21.93, "coherence": 81.95, "sentence_count": 6, "avg_sentence_len": 18.8, "readability_grade": 8.88, "word_count": 113}}]};</script>
+<script>
+function loadData() {
+  if (typeof EVAL_DATA !== 'undefined') {
+    return Promise.resolve(EVAL_DATA);
+  }
+  return Promise.reject(new Error('No evaluation data found. Run python evaluate.py first.'));
+}
+
+function pct(v) { return `${v}%`; }
+function fmt(v)  { return typeof v === 'number' ? (Number.isInteger(v) ? v : v.toFixed(1)) : v; }
+
+function renderSummary(summary) {
+  const grid = document.getElementById('summary-grid');
+  const cards = [
+    { label: 'Test Prompts', val: summary.total_prompts, sub: 'evaluated', cls: 'accent' },
+    { label: 'Retrieval Accuracy', val: summary.retrieval_accuracy + '%', sub: 'correct topic selected', cls: 'green' },
+    { label: 'Avg Vocab Hits', val: `${summary.avg_vocab_hits.baseline} → ${summary.avg_vocab_hits.rag}`, sub: 'Baseline → RAG', cls: 'gold' },
+    { label: 'Avg Topic Relevance', val: `${summary.avg_topic_relevance.baseline}% → ${summary.avg_topic_relevance.rag}%`, sub: 'Baseline → RAG', cls: 'accent' },
+    { label: 'Avg Coherence', val: `${summary.avg_coherence.baseline}% → ${summary.avg_coherence.rag}%`, sub: 'Baseline → RAG', cls: 'green' },
+    { label: 'Avg Latency', val: `${summary.avg_latency_s.baseline}s → ${summary.avg_latency_s.rag}s`, sub: 'Baseline → RAG', cls: 'gold' },
+  ];
+  grid.innerHTML = cards.map(c => `
+    <div class="summary-card ${c.cls}">
+      <div class="s-label">${c.label}</div>
+      <div class="s-val">${c.val}</div>
+      <div class="s-sub">${c.sub}</div>
+    </div>`).join('');
+}
+
+function renderBarChart(summary) {
+  const metrics = [
+    { label: 'Topic Relevance', b: summary.avg_topic_relevance.baseline, r: summary.avg_topic_relevance.rag, max: 100 },
+    { label: 'Coherence', b: summary.avg_coherence.baseline, r: summary.avg_coherence.rag, max: 100 },
+    { label: 'Vocab Hits (×20 scaled)', b: summary.avg_vocab_hits.baseline * 20, r: summary.avg_vocab_hits.rag * 20, max: 100 },
+  ];
+  const el = document.getElementById('bar-chart');
+  el.innerHTML = metrics.map(m => `
+    <div class="bar-row">
+      <div class="bar-label">${m.label}</div>
+      <div style="display:flex;gap:0.4rem;align-items:center;">
+        <div style="flex:1">
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${(m.b/m.max*100).toFixed(1)}%;background:var(--baseline)"></div>
+          </div>
+          <div class="bar-val" style="color:var(--baseline)">${fmt(m.b)}${m.label.includes('Hits') ? '' : '%'}</div>
+        </div>
+        <div style="flex:1">
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${(m.r/m.max*100).toFixed(1)}%;background:var(--rag)"></div>
+          </div>
+          <div class="bar-val" style="color:var(--rag)">${fmt(m.r)}${m.label.includes('Hits') ? '' : '%'}</div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function renderH2H(summary) {
+  const metrics = [
+    { name: 'Relevance', b: summary.avg_topic_relevance.baseline, r: summary.avg_topic_relevance.rag, unit: '%' },
+    { name: 'Coherence', b: summary.avg_coherence.baseline, r: summary.avg_coherence.rag, unit: '%' },
+    { name: 'Latency', b: summary.avg_latency_s.baseline, r: summary.avg_latency_s.rag, unit: 's', invert: true },
+  ];
+  const el = document.getElementById('h2h-chart');
+  el.innerHTML = metrics.map(m => {
+    const total = m.b + m.r || 1;
+    const bw = Math.round((m.b / total) * 100);
+    const rw = 100 - bw;
+    return `
+    <div class="metric-row">
+      <div class="metric-bar-left" style="width:${bw}%">${fmt(m.b)}${m.unit}</div>
+      <div class="metric-name">${m.name}</div>
+      <div class="metric-bar-right" style="width:${rw}%">${fmt(m.r)}${m.unit}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderVocabChart(results) {
+  const el = document.getElementById('vocab-chart');
+  const max = Math.max(...results.flatMap(r => [r.baseline.vocab_total]));
+  el.innerHTML = results.map(r => `
+    <div class="bar-row">
+      <div class="bar-label">P${r.id}: ${r.description}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem;">
+        <div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${(r.baseline.vocab_count/r.baseline.vocab_total*100).toFixed(0)}%;background:var(--baseline)"></div>
+          </div>
+          <div class="bar-val" style="color:var(--baseline)">${r.baseline.vocab_count}/${r.baseline.vocab_total} hits</div>
+        </div>
+        <div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${(r.rag.vocab_count/r.rag.vocab_total*100).toFixed(0)}%;background:var(--rag)"></div>
+          </div>
+          <div class="bar-val" style="color:var(--rag)">${r.rag.vocab_count}/${r.rag.vocab_total} hits</div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function winner(b_val, r_val) {
+  if (r_val > b_val + 2) return `<span class="winner-tag winner-rag">RAG wins</span>`;
+  if (b_val > r_val + 2) return `<span class="winner-tag winner-baseline">Baseline wins</span>`;
+  return `<span class="winner-tag winner-tie">Tie</span>`;
+}
+
+function renderResults(results) {
+  const el = document.getElementById('results-table');
+  el.innerHTML = results.map(r => `
+    <div class="result-card" id="card-${r.id}">
+      <div class="result-header" onclick="toggle(${r.id})">
+        <span class="result-num">Prompt ${r.id}</span>
+        <span class="result-desc">${r.description}</span>
+        <span class="result-topic">${r.retrieved_topic}</span>
+        <span class="result-badge ${r.topic_correct ? 'badge-correct' : 'badge-wrong'}">
+          ${r.topic_correct ? '✓ Correct Topic' : '✗ Wrong Topic'}
+        </span>
+        ${winner(r.baseline.topic_relevance, r.rag.topic_relevance)}
+        <span class="chevron">›</span>
+      </div>
+      <div class="result-body" id="body-${r.id}">
+        <div class="prompt-text">"${r.prompt}"</div>
+        <div class="comparison-cols">
+          <div>
+            <div class="col-head baseline-head"><div class="dot dot-baseline"></div>Baseline Response</div>
+            <div class="response-text">${r.baseline.response}</div>
+            <div class="metrics-row">
+              <div class="metric-chip">Relevance <span>${r.baseline.topic_relevance}%</span></div>
+              <div class="metric-chip">Coherence <span>${r.baseline.coherence}%</span></div>
+              <div class="metric-chip">Latency <span>${r.baseline.latency_s}s</span></div>
+              <div class="metric-chip">Words <span>${r.baseline.word_count}</span></div>
+              <div class="metric-chip">Sentences <span>${r.baseline.sentence_count}</span></div>
+              <div class="metric-chip">FK Grade <span>${r.baseline.readability_grade}</span></div>
+              ${r.baseline.vocab_hits.length > 0
+                ? r.baseline.vocab_hits.map(v => `<div class="metric-chip vocab-hit">${v}</div>`).join('')
+                : '<div class="metric-chip">No vocab hits</div>'}
+            </div>
+          </div>
+          <div>
+            <div class="col-head rag-head"><div class="dot dot-rag"></div>RAG Response</div>
+            <div class="response-text">${r.rag.response}</div>
+            <div class="metrics-row">
+              <div class="metric-chip">Relevance <span>${r.rag.topic_relevance}%</span></div>
+              <div class="metric-chip">Coherence <span>${r.rag.coherence}%</span></div>
+              <div class="metric-chip">Latency <span>${r.rag.latency_s}s</span></div>
+              <div class="metric-chip">Words <span>${r.rag.word_count}</span></div>
+              <div class="metric-chip">Sentences <span>${r.rag.sentence_count}</span></div>
+              <div class="metric-chip">FK Grade <span>${r.rag.readability_grade}</span></div>
+              ${r.rag.vocab_hits.length > 0
+                ? r.rag.vocab_hits.map(v => `<div class="metric-chip vocab-hit">${v}</div>`).join('')
+                : '<div class="metric-chip">No vocab hits</div>'}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function toggle(id) {
+  const card = document.getElementById(`card-${id}`);
+  const body = document.getElementById(`body-${id}`);
+  card.classList.toggle('open');
+  body.classList.toggle('open');
+}
+
+async function init() {
+  try {
+    const data = await loadData();
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+
+    renderSummary(data.summary);
+    renderBarChart(data.summary);
+    renderH2H(data.summary);
+    renderVocabChart(data.results);
+    renderResults(data.results);
+  } catch(e) {
+    document.getElementById('loading').style.display = 'none';
+    const err = document.getElementById('error-msg');
+    err.style.display = 'block';
+    err.innerHTML = `
+      <strong>No evaluation data found</strong><br><br>
+      Run <code>python evaluate.py</code> — it will automatically update this file with results and open it in your browser.`;
+  }
+}
+
+init();
+</script>
+</body>
+</html>
